@@ -7,6 +7,23 @@
 #include <cstdint>
 #include <utility>
 
+#ifdef NANO_LOG_ENABLED
+#include "NanoLog.h"
+#include "NanoLogCpp17.h"
+using namespace NanoLog::LogLevels;
+#endif
+
+static inline void log_credits([[maybe_unused]] std::string_view api,
+                               [[maybe_unused]] int32_t n) {
+#ifdef NANO_LOG_ENABLED
+  if (config.is_ingress) {
+    return;
+  }
+  NANO_LOG(NOTICE, "M# %s Measured CREDITS-%.*s T:T %d", config.name.c_str(),
+           static_cast<int>(api.size()), api.data(), n);
+#endif
+}
+
 InnerCreditQueue::InnerCreditQueue(std::vector<std::string> endpoints)
     : queue(endpoints), it(queue.begin()), _size(0) {}
 
@@ -30,6 +47,7 @@ std::unique_ptr<Buffer> InnerCreditQueue::pop(
         in_flight < global_limit) {
       in_flight_per_endpoint.get(it->key)++;
       in_flight++;
+      log_credits(it->key, in_flight_per_endpoint.get(it->key));
       auto buffer = std::move(it->value.front());
       it->value.pop_front();
       it++;
@@ -137,6 +155,7 @@ void CreditQueue::increment_in_flight(std::string_view api) {
   lock.lock();
   in_flight_per_endpoint.get(api)++;
   in_flight++;
+  log_credits(api, in_flight_per_endpoint.get(api));
   lock.unlock();
 }
 
@@ -144,5 +163,6 @@ void CreditQueue::decrement_in_flight(std::string_view api) {
   lock.lock();
   in_flight_per_endpoint.get(api)--;
   in_flight--;
+  log_credits(api, in_flight_per_endpoint.get(api));
   lock.unlock();
 }

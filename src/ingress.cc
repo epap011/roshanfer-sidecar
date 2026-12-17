@@ -58,6 +58,11 @@ void Ingress::enqueue(std::shared_ptr<RPCMessage> rpc) {
                << ", got " << rpc->get_service();
   }
 
+#ifdef NANO_LOG_ENABLED
+  NANO_LOG(NOTICE, "M# %s Measured ARR-QS-%s T:T %zu", config.name.c_str(),
+           ingress_service.c_str(), queue.size());
+#endif
+
   // run the head-drop hook, if applicable
   if (queue.size() >= ingress_size_cap) {
     drop_rpc(std::move(rpc));
