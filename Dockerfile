@@ -4,9 +4,10 @@ FROM ubuntu:noble AS main
 RUN apt-get update && apt-get install -y gdb valgrind wget libc++-dev libc++abi-dev liburing2 liburing-dev
 
 COPY build/sidecar /
+COPY build/autoscaler /
 
 WORKDIR /
-RUN chmod +x /sidecar
+RUN chmod +x /sidecar /autoscaler
 
 # this script is used to run the sidecar in gdb
 COPY crash_bt.gdb /crash_bt.gdb

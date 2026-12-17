@@ -91,3 +91,8 @@ target_link_libraries(sidecar pthread)
 target_link_libraries(sidecar rt)
 # link HdrHistogram
 target_link_libraries(sidecar hdr_histogram_static)
+add_executable(autoscaler autoscaler/autoscaler.cc)
+if(SIDECAR_ENABLE_NANOLOG)
+  target_compile_definitions(autoscaler PRIVATE NANO_LOG_ENABLED)
+endif()
+target_link_libraries(autoscaler glog::glog yaml-cpp ${CMAKE_CURRENT_SOURCE_DIR}/external/NanoLog/runtime/libNanoLog.a pthread rt)

@@ -22,6 +22,7 @@
 #include <cstring>
 #include <errno.h>
 #include <exception>
+#include <fstream>
 #include <memory>
 #include <netdb.h>
 #include <netinet/in.h>
@@ -971,6 +972,15 @@ float State::get_theo_term(std::string_view service, bool sequential) {
   return theo_term;
 }
 
+static int32_t current_cores() {
+  std::ifstream cores_file(kCoresFile);
+  int32_t cores = 0;
+  if (cores_file >> cores && cores > 0) {
+    return cores;
+  }
+  return config.cpu_count.value();
+}
+
 void State::update_limits(int32_t rtt, std::string_view service) {
   VLOG(2) << "ProtocolServer: RTT " << rtt << " for service " << service;
   auto &rtt_stats = stats.ema_us_sidecar_rtt_us.get(service);
@@ -989,9 +999,8 @@ void State::update_limits(int32_t rtt, std::string_view service) {
     bool sequential = !it->second.pfanout.value_or(false) &&
                       !it->second.dfanout.value_or(false);
     float theo_term = get_theo_term(service, sequential);
-    int32_t new_limit =
-        (std::max((int32_t)std::ceil(theo_term / local_rt), 1) + 1) *
-        config.cpu_count.value();
+    //int32_t new_limit = (std::max((int32_t)std::ceil(theo_term / local_rt), 1) + 1) * config.cpu_count.value();
+    int32_t new_limit = (std::max((int32_t)std::ceil(theo_term / local_rt), 1) + 1) * current_cores();
     if (!it->second.dfanout.value_or(false)) {
       new_limit += it->second.downstreams.size();
     }

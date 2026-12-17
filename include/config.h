@@ -8,6 +8,8 @@
 #include <unordered_map>
 #include <vector>
 
+inline constexpr const char *kCoresFile = "/shared/cores";
+
 struct Upstream {
   std::string host;
   int port;
